@@ -34,10 +34,16 @@ class BazosInputModel(BasePortalInput):
     _ENTITY_MAP: ClassVar[dict[str, EntityType]] = {
         "byt": EntityType.APARTMENT,
         "dum": EntityType.HOUSE,
-        "chalupa": EntityType.HOUSE,
+        "chata": EntityType.HOUSE,
         "pozemek": EntityType.LAND,
         "garaz": EntityType.OTHER,
-        "kancelare": EntityType.COMMERCIAL,
+        "kancelar": EntityType.COMMERCIAL,
+    }
+
+    # Valid (transaction -> entities) combinations on reality.bazos.cz
+    _SUPPORTED_TARGETS: ClassVar[dict[str, tuple[str, ...]]] = {
+        "prodam": ("byt", "dum", "chata", "pozemek", "garaz", "kancelar"),
+        "pronajmu": ("byt", "dum", "pozemek", "garaz", "kancelar"),
     }
 
     # Raw input fields populated by BazosDOMParser / BazosScraper
@@ -74,6 +80,15 @@ class BazosInputModel(BasePortalInput):
     def get_supported_entities(cls) -> list[str]:
         """Returns list of supported URL entity slugs."""
         return list(cls._ENTITY_MAP.keys())
+
+    @classmethod
+    def get_supported_targets(cls) -> list[tuple[str, str]]:
+        """Returns valid (transaction, entity) URL slug pairs for Bazos."""
+        return [
+            (transaction, entity)
+            for transaction, entities in cls._SUPPORTED_TARGETS.items()
+            for entity in entities
+        ]
 
     @classmethod
     def resolve_enums(
@@ -128,6 +143,7 @@ class BazosInputModel(BasePortalInput):
                 source=SourcePortal.BAZOS,
                 transaction_type=transaction_enum,
                 entity_type=EntityType.LAND,
+                source_category=self.raw_entity,
                 price=self.price,
                 currency=currency_enum,
                 scraped_at=scraped_at,
@@ -147,6 +163,7 @@ class BazosInputModel(BasePortalInput):
             source=SourcePortal.BAZOS,
             transaction_type=transaction_enum,
             entity_type=entity_enum,
+            source_category=self.raw_entity,
             price=self.price,
             currency=currency_enum,
             scraped_at=scraped_at,

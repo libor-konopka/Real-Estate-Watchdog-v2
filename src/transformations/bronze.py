@@ -119,6 +119,7 @@ def _serialize_domain_entity(
         "source": prop.source.value,
         "transaction_type": prop.transaction_type.value,
         "entity_type": prop.entity_type.value,
+        "source_category": prop.source_category,
         "price": float(prop.price) if prop.price is not None else None,
         "currency": prop.currency.value if prop.currency else None,
         "scraped_at": prop.scraped_at,
@@ -178,6 +179,7 @@ def _serialize_tombstone_dict(
         "source": str(raw["source"]),
         "transaction_type": str(raw["transaction_type"]),
         "entity_type": str(raw["entity_type"]),
+        "source_category": raw.get("source_category"),
         "price": float(raw["price"]) if raw.get("price") is not None else None,
         "currency": raw.get("currency"),
         "scraped_at": raw.get("scraped_at", ingested_at),
@@ -340,10 +342,7 @@ async def ingest_bazos_portal(
     grouped_targets: dict[tuple[TransactionType, EntityType], list[tuple[str, str]]] = (
         defaultdict(list)
     )
-    for transaction, entity in itertools.product(
-        BazosInputModel.get_supported_transactions(),
-        BazosInputModel.get_supported_entities(),
-    ):
+    for transaction, entity in BazosInputModel.get_supported_targets():
         tx_enum, ent_enum = BazosInputModel.resolve_enums(transaction, entity)
         grouped_targets[(tx_enum, ent_enum)].append((transaction, entity))
 

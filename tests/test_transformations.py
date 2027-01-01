@@ -49,6 +49,7 @@ def test_properties_to_arrow_table_serializes_domain_and_tombstone() -> None:
         source=SourcePortal.BAZOS,
         transaction_type=TransactionType.SALE,
         entity_type=EntityType.APARTMENT,
+        source_category="byt",
         price=3_500_000.0,
         currency=Currency.CZK,
         scraped_at=now,
@@ -73,8 +74,10 @@ def test_properties_to_arrow_table_serializes_domain_and_tombstone() -> None:
     rows = arrow_table.to_pylist()
     assert rows[0]["is_active"] is True
     assert rows[0]["price"] == 3_500_000.0
+    assert rows[0]["source_category"] == "byt"
     assert rows[1]["is_active"] is False
     assert rows[1]["title"] == "[DEACTIVATED]"
+    assert rows[1]["source_category"] is None
 
 
 def test_properties_to_arrow_table_rejects_incomplete_tombstone() -> None:
@@ -528,3 +531,13 @@ def test_scrapers_record_seen_ids_during_fast_path_skip() -> None:
         assert bez_seen == {"202"}
 
     asyncio.run(_run())
+
+
+def test_bazos_supported_targets_excludes_rent_chata() -> None:
+    from src.contracts.portals.bazos import BazosInputModel
+
+    targets = BazosInputModel.get_supported_targets()
+    assert ("prodam", "chata") in targets
+    assert ("prodam", "kancelar") in targets
+    assert ("pronajmu", "kancelar") in targets
+    assert ("pronajmu", "chata") not in targets

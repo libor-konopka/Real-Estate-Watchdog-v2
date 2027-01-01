@@ -161,6 +161,7 @@ class BaseProperty(BaseModel):
     source: SourcePortal
     transaction_type: TransactionType
     entity_type: EntityType
+    source_category: str | None = None
 
     # Financial details
     price: float | None = Field(default=None, ge=0.0)

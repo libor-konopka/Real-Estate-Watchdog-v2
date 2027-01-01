@@ -115,7 +115,7 @@ class PortalReconciler:
         async def probe(ref: ActiveListingRef) -> dict[str, Any] | None:
             is_active = await self._check_listing_active(ref.url)
             if not is_active:
-                logger.info(
+                logger.debug(
                     f"Listing deemed inactive on {self.source.value}: {ref.source_id}"
                 )
                 entity_id = BasePortalInput.generate_entity_id(

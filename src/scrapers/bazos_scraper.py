@@ -36,8 +36,8 @@ class BazosScraper:
         {429, 500, 502, 503, 504}
     )
 
-    # Bazoš displays 20 listings per pagination page
-    PAGE_SIZE: int = 20
+    # Bazoš displays 40 listings per pagination page
+    PAGE_SIZE: int = 40
 
     def __init__(
         self,
@@ -62,6 +62,7 @@ class BazosScraper:
         """Asynchronously scrapes a section, yielding new or updated properties."""
         known_records = known_data or {}
         consecutive_fully_known_pages = 0
+        processed_ids: set[str] = set()
 
         for page in range(max_pages):
             offset = page * self.PAGE_SIZE
@@ -83,6 +84,10 @@ class BazosScraper:
             for card in cards:
                 if seen_ids is not None:
                     seen_ids.add(card.source_id)
+
+                if card.source_id in processed_ids:
+                    continue
+                processed_ids.add(card.source_id)
 
                 if card.source_id in known_records:
                     previous_price = known_records[card.source_id]

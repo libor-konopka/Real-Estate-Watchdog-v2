@@ -18,6 +18,7 @@ BRONZE_PROPERTY_ARROW_SCHEMA = pa.schema(
         pa.field("source", pa.string(), nullable=False),
         pa.field("transaction_type", pa.string(), nullable=False),
         pa.field("entity_type", pa.string(), nullable=False),
+        pa.field("source_category", pa.string(), nullable=True),
         # Financial
         pa.field("price", pa.float64(), nullable=True),
         pa.field("currency", pa.string(), nullable=True),

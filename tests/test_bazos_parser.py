@@ -166,3 +166,56 @@ def test_extract_energy_class_handles_czech_phrases(
 ) -> None:
     parser = BazosDOMParser("<html></html>", "https://reality.bazos.cz/inzerat/3/c.php")
     assert parser.extract_energy_class(text) == expected
+
+
+def test_bazos_scraper_deduplicates_within_run_and_steps_by_40() -> None:
+    import asyncio
+    from unittest.mock import AsyncMock
+
+    from src.scrapers.bazos_parser import BazosListingCard
+    from src.scrapers.bazos_scraper import BazosScraper
+
+    scraper = BazosScraper(session=None, request_delay=0.0)  # type: ignore[arg-type]
+    requested_urls: list[str] = []
+
+    card_a = BazosListingCard(
+        source_id="1001",
+        url="https://reality.bazos.cz/inzerat/1001/a.php",
+        price=1_000_000.0,
+    )
+    card_b = BazosListingCard(
+        source_id="1002",
+        url="https://reality.bazos.cz/inzerat/1002/b.php",
+        price=2_000_000.0,
+    )
+
+    async def fake_fetch_catalog(
+        url: str, max_retries: int = 3
+    ) -> list[BazosListingCard]:
+        _ = max_retries
+        requested_urls.append(url)
+        if url.endswith("/prodam/byt/"):
+            return [card_a, card_b]
+        if url.endswith("/prodam/byt/40/"):
+            return [card_b]  # duplicita z predchozi stranky
+        return []
+
+    detail_mock = AsyncMock(return_value=None)
+    scraper._fetch_catalog_page = fake_fetch_catalog  # type: ignore[method-assign]
+    scraper._process_detail = detail_mock  # type: ignore[method-assign]
+
+    async def run() -> None:
+        _ = [
+            item
+            async for item in scraper.scrape_section(
+                "prodam", "byt", max_pages=3, max_consecutive_known=1
+            )
+        ]
+
+    asyncio.run(run())
+
+    assert requested_urls == [
+        "https://reality.bazos.cz/prodam/byt/",
+        "https://reality.bazos.cz/prodam/byt/40/",
+    ]
+    assert detail_mock.await_count == 2

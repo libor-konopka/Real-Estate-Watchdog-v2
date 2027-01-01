@@ -123,12 +123,27 @@ class IcebergCatalogManager:
                 )
 
     def get_or_create_bronze_table(self, source: SourcePortal) -> Table:
-        """Loads existing Bronze table or initializes it with Bronze schema."""
+        """Loads existing Bronze table (evolving schema if needed) or creates it."""
         catalog = self.get_catalog()
         table_identifier = self.bronze_table_id(source)
 
         try:
-            return catalog.load_table(table_identifier)
+            table = catalog.load_table(table_identifier)
+            existing_cols = set(table.schema().column_names)
+            missing_cols = [
+                field.name
+                for field in BRONZE_PROPERTY_ARROW_SCHEMA
+                if field.name not in existing_cols
+            ]
+            if missing_cols:
+                logger.info(
+                    f"Evolving Bronze schema for '{table_identifier}' "
+                    f"(adding columns: {missing_cols})..."
+                )
+                with table.update_schema() as update:
+                    update.union_by_name(BRONZE_PROPERTY_ARROW_SCHEMA)
+                table = catalog.load_table(table_identifier)
+            return table
         except NoSuchTableError:
             logger.info(
                 f"Table '{table_identifier}' does not exist. "
